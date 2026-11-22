@@ -45,3 +45,7 @@ next-env.d.ts
 Broucher images/
 __pycache__/
 *.pyc
+
+# Local docs / reports
+SECURITY_AUDIT_REPORT.md
+IMPLEMENTATION_PLAN.md

@@ -2,18 +2,14 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { 
-  ArrowUpRight, 
-  ShieldCheck, 
-  Gift
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 export default function HeroSection() {
   return (
-    <section className="relative w-full bg-[#060B18] text-white min-h-[calc(100vh-80px)] lg:h-[calc(100vh-80px)] lg:max-h-[720px] flex items-center py-4 sm:py-6 lg:py-6 overflow-hidden border-b border-slate-800">
-      
+    <section className="relative w-full bg-[#060B18] text-white min-h-screen lg:min-h-[calc(100vh-80px)] lg:h-[calc(100vh-80px)] lg:max-h-[720px] flex items-center pt-24 sm:pt-28 lg:pt-0 pb-10 sm:pb-12 lg:pb-0 overflow-hidden border-b border-slate-800">
+
       {/* 1. Subtle Blueprint Grid */}
-      <div 
+      <div
         className="absolute inset-0 opacity-10 pointer-events-none"
         style={{
           backgroundImage: `
@@ -32,12 +28,12 @@ export default function HeroSection() {
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 items-center">
-          
+
           {/* ======================================================= */}
           {/* LEFT COLUMN                                              */}
           {/* ======================================================= */}
           <div className="lg:col-span-5 text-left py-1 lg:py-2">
-            
+
             {/* Eyebrow */}
             <motion.div
               initial={{ opacity: 0, y: -10 }}
@@ -81,7 +77,7 @@ export default function HeroSection() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="flex flex-col gap-2.5 max-w-xs mb-5 sm:mb-7"
+              className="flex flex-col gap-2.5 max-w-xs"
             >
               <Link
                 href="/products"
@@ -100,45 +96,25 @@ export default function HeroSection() {
               </Link>
             </motion.div>
 
-            {/* Clean inline trust line — no pill boxes */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.28 }}
-              className="flex items-center gap-3 text-[11px] text-slate-500"
-            >
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3 h-3 text-cyan-500/70" />
-                <span>23 Industrial Categories</span>
-              </span>
-              <span className="w-px h-3 bg-slate-700" />
-              <span className="flex items-center gap-1.5">
-                <Gift className="w-3 h-3 text-amber-500/70" />
-                <span>Bespoke Corporate Gifting</span>
-              </span>
-              <span className="w-px h-3 bg-slate-700" />
-              <span className="text-slate-600">IS / EN / ATEX</span>
-            </motion.div>
-
           </div>
 
           {/* ======================================================= */}
-          {/* RIGHT COLUMN: DUAL PORTAL CARDS — VIVID & BRIGHT        */}
+          {/* RIGHT COLUMN: DUAL PORTAL CARDS — CLEAN & CRISP         */}
           {/* ======================================================= */}
           <div className="lg:col-span-7 relative">
-            
-            <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-4 xl:gap-5 h-[340px] sm:h-[380px] lg:h-[410px] xl:h-[440px]">
-              
+
+            <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-4 xl:gap-5">
+
               {/* CARD 1: INDUSTRIAL SOLUTIONS */}
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.15 }}
-                className="h-full"
+                className="h-[210px] sm:h-[260px] lg:h-[410px] xl:h-[440px]"
               >
                 <Link
                   href="/products"
-                  className="group relative block h-full w-full rounded-2xl lg:rounded-3xl overflow-hidden border border-cyan-500/30 hover:border-cyan-400 shadow-2xl transition-all duration-400 flex flex-col justify-between p-4 sm:p-5"
+                  className="group relative block h-full w-full rounded-2xl lg:rounded-3xl overflow-hidden border border-cyan-500/30 hover:border-cyan-400 shadow-2xl transition-all duration-400 flex flex-col justify-end p-4 sm:p-5"
                 >
                   {/* Full-brightness background photo */}
                   <img
@@ -146,29 +122,16 @@ export default function HeroSection() {
                     alt="Varenyam Industrial Safety Solutions"
                     className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-700"
                   />
-                  
-                  {/* Very light scrim — only bottom 50% fades for text legibility */}
-                  <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
-                  {/* Top micro-scrim so badge is readable */}
-                  <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
 
-                  {/* Top Badge */}
-                  <div className="relative z-10 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-cyan-400/40 text-cyan-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
-                      <ShieldCheck className="w-3 h-3 text-cyan-400" />
-                      <span>01 • Industrial</span>
-                    </span>
-                    <span className="text-[10px] font-mono font-bold text-cyan-200 px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-sm border border-cyan-400/30">
-                      23 Categories
-                    </span>
-                  </div>
+                  {/* Bottom fade for clean text legibility */}
+                  <div className="absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none" />
 
                   {/* Bottom Text */}
                   <div className="relative z-10 text-left">
                     <p className="text-[10px] font-mono tracking-widest text-cyan-300 uppercase mb-1">
                       PLANT SAFETY &amp; PPE
                     </p>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-cyan-100 transition-colors leading-tight mb-1.5">
+                    <h3 className="text-lg sm:text-xl xl:text-2xl font-bold text-white group-hover:text-cyan-100 transition-colors leading-tight mb-1.5">
                       Industrial Solutions
                     </h3>
                     <div className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300 group-hover:text-white uppercase tracking-wider transition-colors">
@@ -184,11 +147,11 @@ export default function HeroSection() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.22 }}
-                className="h-full"
+                className="h-[210px] sm:h-[260px] lg:h-[410px] xl:h-[440px]"
               >
                 <Link
                   href="/corporate-gifting"
-                  className="group relative block h-full w-full rounded-2xl lg:rounded-3xl overflow-hidden border border-amber-500/30 hover:border-[#E8C582] shadow-2xl transition-all duration-400 flex flex-col justify-between p-4 sm:p-5"
+                  className="group relative block h-full w-full rounded-2xl lg:rounded-3xl overflow-hidden border border-amber-500/30 hover:border-[#E8C582] shadow-2xl transition-all duration-400 flex flex-col justify-end p-4 sm:p-5"
                 >
                   {/* Full-brightness background photo */}
                   <img
@@ -196,21 +159,9 @@ export default function HeroSection() {
                     alt="Varenyam Bespoke Corporate Gifting"
                     className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-[1.04] transition-transform duration-700"
                   />
-                  
-                  {/* Very light scrim */}
-                  <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" />
-                  <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
 
-                  {/* Top Badge */}
-                  <div className="relative z-10 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-amber-400/40 text-amber-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
-                      <Gift className="w-3 h-3 text-[#E8C582]" />
-                      <span>02 • Gifting</span>
-                    </span>
-                    <span className="text-[10px] font-mono font-bold text-amber-200 px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-sm border border-amber-400/30">
-                      4 Collections
-                    </span>
-                  </div>
+                  {/* Bottom fade */}
+                  <div className="absolute inset-x-0 bottom-0 h-[65%] bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none" />
 
                   {/* Bottom Text */}
                   <div className="relative z-10 text-left">
