@@ -4,45 +4,45 @@ import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { 
-  CATEGORIES, 
-  PRODUCTS, 
-  MEGA_MENU_GROUPS, 
-  CategoryInfo, 
+import {
+  CATEGORIES,
+  PRODUCTS,
+  MEGA_MENU_GROUPS,
+  CategoryInfo,
   ProductItem
 } from "@/data/products";
 import CategoryDetailView from "@/components/CategoryDetailView";
-import { 
-  Search, 
-  SlidersHorizontal, 
-  ArrowRight, 
-  CheckCircle2, 
-  X, 
-  MessageSquare, 
-  ChevronRight, 
-  ShieldCheck, 
-  Send, 
-  Layers, 
-  Flame, 
-  Zap, 
-  Activity, 
-  Wrench, 
-  Hammer, 
-  Package, 
-  Droplets, 
-  Lock, 
-  Plug, 
-  CloudLightning, 
-  Lightbulb, 
-  Gauge, 
-  ShowerHead, 
-  Boxes, 
-  Armchair, 
-  Thermometer, 
-  Container, 
-  Box, 
-  Truck, 
-  Leaf, 
+import {
+  Search,
+  SlidersHorizontal,
+  ArrowRight,
+  CheckCircle2,
+  X,
+  MessageSquare,
+  ChevronRight,
+  ShieldCheck,
+  Send,
+  Layers,
+  Flame,
+  Zap,
+  Activity,
+  Wrench,
+  Hammer,
+  Package,
+  Droplets,
+  Lock,
+  Plug,
+  CloudLightning,
+  Lightbulb,
+  Gauge,
+  ShowerHead,
+  Boxes,
+  Armchair,
+  Thermometer,
+  Container,
+  Box,
+  Truck,
+  Leaf,
   AlertTriangle,
   Sparkles
 } from "lucide-react";
@@ -104,6 +104,7 @@ function ProductsSectionInner({
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Sync with URL param if it changes
   useEffect(() => {
@@ -141,7 +142,7 @@ function ProductsSectionInner({
   const searchResults = useMemo(() => {
     if (!searchQuery.trim()) return [];
     const q = searchQuery.trim().toLowerCase();
-    return PRODUCTS.filter(p => 
+    return PRODUCTS.filter(p =>
       p.name.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
       p.description.toLowerCase().includes(q) ||
@@ -149,32 +150,72 @@ function ProductsSectionInner({
     );
   }, [searchQuery]);
 
+  const handleWhatsAppEnquiry = () => {
+    if (!activeModalProduct) return;
+    const lines = [
+      `*New Product RFQ - Varenyam Industrial*`,
+      `━━━━━━━━━━━━━━━━━━━━━`,
+      `📦 *Product:* ${activeModalProduct.name}`,
+      `🏷️ *Category:* ${activeModalProduct.category}`,
+    ];
+
+    if (enquiryForm.name.trim()) lines.push(`👤 *Contact Name:* ${enquiryForm.name.trim()}`);
+    if (enquiryForm.company.trim()) lines.push(`🏢 *Company / Facility:* ${enquiryForm.company.trim()}`);
+    if (enquiryForm.phone.trim()) lines.push(`📞 *Mobile / WhatsApp:* ${enquiryForm.phone.trim()}`);
+    if (enquiryForm.email.trim()) lines.push(`✉️ *Work Email:* ${enquiryForm.email.trim()}`);
+    if (enquiryForm.quantity.trim()) lines.push(`📊 *Estimated Quantity:* ${enquiryForm.quantity.trim()}`);
+    if (enquiryForm.message.trim()) lines.push(`📝 *Notes:* ${enquiryForm.message.trim()}`);
+
+    lines.push(`━━━━━━━━━━━━━━━━━━━━━`);
+    lines.push(`_Sent via Varenyam Industrial Website_`);
+
+    const text = lines.join("\n");
+    const url = `https://wa.me/919408556985?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank");
+  };
+
   const handleEnquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError(null);
+
+    const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+
+    if (!accessKey || accessKey === "YOUR_ACCESS_KEY_HERE") {
+      setSubmitError("Email service key not configured yet. Please click 'Send via WhatsApp' to send your inquiry directly!");
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       const payload = {
         product: activeModalProduct?.name,
         category: activeModalProduct?.category,
         ...enquiryForm
       };
-      await fetch("https://api.web3forms.com/submit", {
+      const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          access_key: "YOUR_ACCESS_KEY_HERE",
+          access_key: accessKey,
           subject: `Product RFQ: ${activeModalProduct?.name} - ${enquiryForm.company || enquiryForm.name}`,
+          from_name: enquiryForm.name || "Varenyam Website RFQ",
           ...payload
         })
       });
-      setSubmitSuccess(true);
-      setTimeout(() => {
-        setSubmitSuccess(false);
-        setActiveModalProduct(null);
-        setEnquiryForm({ name: "", company: "", email: "", phone: "", quantity: "", message: "" });
-      }, 2500);
+      const data = await response.json();
+      if (data.success) {
+        setSubmitSuccess(true);
+        setTimeout(() => {
+          setSubmitSuccess(false);
+          setActiveModalProduct(null);
+          setEnquiryForm({ name: "", company: "", email: "", phone: "", quantity: "", message: "" });
+        }, 3000);
+      } else {
+        setSubmitError(data.message || "Failed to submit enquiry via email. Please send via WhatsApp.");
+      }
     } catch {
-      setSubmitSuccess(true);
+      setSubmitError("Failed to submit enquiry via email. Please send via WhatsApp.");
     } finally {
       setIsSubmitting(false);
     }
@@ -183,7 +224,7 @@ function ProductsSectionInner({
   return (
     <section id="catalog" className="py-12 sm:py-16 md:py-24 bg-white relative">
       <div className="container mx-auto px-4 sm:px-6">
-        
+
         {/* Section Header (Shown when browsing categories) */}
         {selectedCategory === "all" && !searchQuery && (
           <div className="text-center max-w-3xl mx-auto mb-12">
@@ -203,7 +244,7 @@ function ProductsSectionInner({
         {/* Global Search & Quick Category Selector */}
         <div className="bg-slate-50/80 p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs mb-10 max-w-5xl mx-auto">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-            
+
             {/* Search Input */}
             <div className="relative w-full md:w-96">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -401,11 +442,10 @@ function ProductsSectionInner({
             <div className="flex items-center justify-center gap-2 flex-wrap mb-10">
               <button
                 onClick={() => setActiveMegaGroup("all")}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                  activeMegaGroup === "all"
-                    ? "bg-blue-900 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80"
-                }`}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${activeMegaGroup === "all"
+                  ? "bg-blue-900 text-white shadow-xs"
+                  : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80"
+                  }`}
               >
                 All Categories ({CATEGORIES.length})
               </button>
@@ -413,11 +453,10 @@ function ProductsSectionInner({
                 <button
                   key={group.id}
                   onClick={() => setActiveMegaGroup(group.id)}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                    activeMegaGroup === group.id
-                      ? "bg-blue-900 text-white shadow-xs"
-                      : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80"
-                  }`}
+                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${activeMegaGroup === group.id
+                    ? "bg-blue-900 text-white shadow-xs"
+                    : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200/80"
+                    }`}
                 >
                   {group.title}
                 </button>
@@ -604,24 +643,37 @@ function ProductsSectionInner({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 pt-2">
-                    <a
-                      href={`https://wa.me/919408556985?text=Hello%20Varenyam,%20I%20am%20enquiring%20about%20${encodeURIComponent(activeModalProduct.name)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1.5"
+                  {submitError && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+                      <p className="font-semibold">{submitError}</p>
+                      <button
+                        type="button"
+                        onClick={handleWhatsAppEnquiry}
+                        className="mt-2 inline-flex items-center gap-1.5 font-bold text-emerald-700 hover:text-emerald-800 underline"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>Send this inquiry directly via WhatsApp now →</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={handleWhatsAppEnquiry}
+                      className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2"
                     >
                       <MessageSquare className="w-4 h-4" />
-                      <span>WhatsApp RFQ</span>
-                    </a>
+                      <span>Send via WhatsApp</span>
+                    </button>
 
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="px-6 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 disabled:opacity-60"
+                      className="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>{isSubmitting ? "Submitting..." : "Submit Enquiry"}</span>
+                      <span>{isSubmitting ? "Submitting..." : "Submit via Email"}</span>
                     </button>
                   </div>
                 </form>

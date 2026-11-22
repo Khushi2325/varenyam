@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { 
@@ -36,12 +36,50 @@ export default function CategoryDetailView({
 }: CategoryDetailViewProps) {
   const [lightboxImage, setLightboxImage] = useState<CategoryGalleryItem | null>(null);
 
+  // Close lightbox on Escape key and lock background scrolling
+  useEffect(() => {
+    if (!lightboxImage) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxImage(null);
+      }
+    };
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [lightboxImage]);
+
   // Current category index and prev/next categories
   const currentIndex = allCategories.findIndex(c => c.id === category.id);
   const prevCategory = currentIndex > 0 ? allCategories[currentIndex - 1] : allCategories[allCategories.length - 1];
   const nextCategory = currentIndex < allCategories.length - 1 ? allCategories[currentIndex + 1] : allCategories[0];
 
   const { gallery } = category;
+  const [activeMain, setActiveMain] = useState<CategoryGalleryItem>(gallery.main);
+  const [secondaryImage, setSecondaryImage] = useState<CategoryGalleryItem | null>(gallery.secondary || null);
+  const [tertiaryImage, setTertiaryImage] = useState<CategoryGalleryItem | null>(gallery.tertiary || null);
+
+  useEffect(() => {
+    setActiveMain(gallery.main);
+    setSecondaryImage(gallery.secondary || null);
+    setTertiaryImage(gallery.tertiary || null);
+  }, [category.id]);
+
+  const handleSwap = (which: "secondary" | "tertiary") => {
+    if (which === "secondary" && secondaryImage) {
+      const temp = activeMain;
+      setActiveMain(secondaryImage);
+      setSecondaryImage(temp);
+    } else if (which === "tertiary" && tertiaryImage) {
+      const temp = activeMain;
+      setActiveMain(tertiaryImage);
+      setTertiaryImage(temp);
+    }
+  };
 
   // Split products into 2 balanced columns for desktop
   const midpoint = Math.ceil(products.length / 2);
@@ -84,64 +122,101 @@ export default function CategoryDetailView({
         </p>
       </div>
 
-      {/* 3. Visual Category Gallery (2–3 Editorial Visuals) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* 3. Visual Category Gallery (Classic 1 Large + 2 Stacked Supporting Panels with Full Image Visibility) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         
-        {/* Main Panel (Approx 60–65% width on desktop) */}
+        {/* Main Panel (Approx 60–65% width on desktop) - 100% FULLY VISIBLE, UN-CROPPED */}
         <div className="lg:col-span-7 xl:col-span-8">
           <div 
-            onClick={() => setLightboxImage(gallery.main)}
-            className="group relative h-[320px] sm:h-[420px] lg:h-[480px] w-full rounded-3xl bg-slate-100 border border-slate-200/70 shadow-xs overflow-hidden cursor-pointer hover:border-blue-900/40 hover:shadow-md transition-all"
+            onClick={() => setLightboxImage(activeMain)}
+            className="group relative h-[380px] sm:h-[480px] lg:h-[510px] w-full rounded-3xl bg-slate-900 border border-slate-800 shadow-md overflow-hidden cursor-pointer flex items-center justify-center p-3 sm:p-5 hover:border-blue-700/60 transition-all"
           >
+            {/* Ambient Blurred Background Glow */}
+            <div 
+              className="absolute inset-0 bg-cover bg-center blur-2xl opacity-20 scale-110 pointer-events-none" 
+              style={{ backgroundImage: `url(${activeMain.url})` }} 
+            />
+
+            {/* Complete, Uncropped Main Image */}
             <img
-              src={gallery.main.url}
-              alt={gallery.main.alt}
-              className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
+              src={activeMain.url}
+              alt={activeMain.alt}
+              className="relative z-10 max-h-full max-w-full object-contain rounded-xl select-none transition-transform duration-300 group-hover:scale-[1.01]"
               loading="eager"
             />
             
-            {/* Subtle Expand Button on Hover */}
-            <div className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/60 flex items-center justify-center text-slate-700 opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all shadow-sm">
-              <Maximize2 className="w-4 h-4" />
+            {/* Fullscreen HD Expand Prompt */}
+            <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/90 hover:bg-white text-slate-900 text-xs font-bold backdrop-blur-md shadow-lg transition-all group-hover:scale-105">
+              <Maximize2 className="w-3.5 h-3.5 text-blue-900" />
+              <span>Click to Enlarge HD</span>
             </div>
+
+            {/* Image Caption Pill */}
+            {activeMain.caption && (
+              <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto z-20 px-3.5 py-1.5 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/10 text-white text-xs font-medium max-w-md line-clamp-1 shadow-md">
+                {activeMain.caption}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Supporting Panels (Approx 35–40% width on desktop, 2 stacked) */}
-        <div className="lg:col-span-5 xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
-          {gallery.secondary && (
+        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-5 justify-between">
+          
+          {secondaryImage && (
             <div 
-              onClick={() => setLightboxImage(gallery.secondary!)}
-              className="group relative h-[200px] sm:h-[220px] lg:h-[228px] w-full rounded-3xl bg-slate-100 border border-slate-200/70 shadow-xs overflow-hidden cursor-pointer hover:border-blue-900/40 hover:shadow-md transition-all"
+              onClick={() => handleSwap("secondary")}
+              className="group relative h-[180px] sm:h-[230px] lg:h-[242px] w-full rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-xs overflow-hidden cursor-pointer p-2.5 sm:p-3 flex items-center justify-center hover:border-blue-600/60 transition-all"
+              title="Click to swap with main view"
             >
               <img
-                src={gallery.secondary.url}
-                alt={gallery.secondary.alt}
-                className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
+                src={secondaryImage.url}
+                alt={secondaryImage.alt}
+                className="max-h-full max-w-full object-contain rounded-lg"
                 loading="lazy"
               />
-              <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/60 flex items-center justify-center text-slate-700 opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all shadow-sm">
-                <Maximize2 className="w-3.5 h-3.5" />
+
+              {/* Hover Badge */}
+              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/20 text-white text-[11px] font-semibold opacity-80 group-hover:opacity-100 flex items-center gap-1 transition-all">
+                <Maximize2 className="w-3 h-3 text-blue-400" />
+                <span>Click to View Large</span>
               </div>
+
+              {secondaryImage.caption && (
+                <div className="absolute bottom-2 left-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-slate-300 text-[11px] line-clamp-1">
+                  {secondaryImage.caption}
+                </div>
+              )}
             </div>
           )}
 
-          {gallery.tertiary && (
+          {tertiaryImage && (
             <div 
-              onClick={() => setLightboxImage(gallery.tertiary!)}
-              className="group relative h-[200px] sm:h-[220px] lg:h-[228px] w-full rounded-3xl bg-slate-100 border border-slate-200/70 shadow-xs overflow-hidden cursor-pointer hover:border-blue-900/40 hover:shadow-md transition-all"
+              onClick={() => handleSwap("tertiary")}
+              className="group relative h-[180px] sm:h-[230px] lg:h-[242px] w-full rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-xs overflow-hidden cursor-pointer p-2.5 sm:p-3 flex items-center justify-center hover:border-blue-600/60 transition-all"
+              title="Click to swap with main view"
             >
               <img
-                src={gallery.tertiary.url}
-                alt={gallery.tertiary.alt}
-                className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
+                src={tertiaryImage.url}
+                alt={tertiaryImage.alt}
+                className="max-h-full max-w-full object-contain rounded-lg"
                 loading="lazy"
               />
-              <div className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/85 backdrop-blur-md border border-slate-200/60 flex items-center justify-center text-slate-700 opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all shadow-sm">
-                <Maximize2 className="w-3.5 h-3.5" />
+
+              {/* Hover Badge */}
+              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/20 text-white text-[11px] font-semibold opacity-80 group-hover:opacity-100 flex items-center gap-1 transition-all">
+                <Maximize2 className="w-3 h-3 text-blue-400" />
+                <span>Click to View Large</span>
               </div>
+
+              {tertiaryImage.caption && (
+                <div className="absolute bottom-2 left-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md text-slate-300 text-[11px] line-clamp-1">
+                  {tertiaryImage.caption}
+                </div>
+              )}
             </div>
           )}
+
         </div>
 
       </div>
@@ -233,7 +308,7 @@ export default function CategoryDetailView({
           </button>
           
           <a
-            href="https://wa.me/919408556985?text=Hello%20Varenyam,%20I%20am%20enquiring%20about%20products%20under%20the%20category:%20"
+            href={`https://wa.me/919408556985?text=${encodeURIComponent(`Hello Varenyam, I am enquiring about products under the category: ${category.name}`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 font-bold text-sm transition-all flex items-center gap-2"
@@ -278,30 +353,41 @@ export default function CategoryDetailView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setLightboxImage(null)}
-            className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md p-4 sm:p-8 flex items-center justify-center"
+            className="fixed inset-0 z-[99999] bg-slate-950/95 backdrop-blur-md p-3 sm:p-6 md:p-8 flex items-center justify-center overflow-hidden"
           >
+            {/* Top-Right Floating Close Button */}
+            <button
+              onClick={() => setLightboxImage(null)}
+              className="absolute top-4 right-4 sm:top-6 sm:right-6 z-[100000] w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all border border-white/20 shadow-xl cursor-pointer"
+              aria-label="Close image viewer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
             <div 
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-5xl max-h-[90vh] bg-slate-900 rounded-3xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col"
+              className="relative max-w-5xl w-full max-h-[92vh] bg-slate-900 rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col"
             >
+              {/* Inner Close Button on Card */}
               <button
                 onClick={() => setLightboxImage(null)}
-                className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all border border-white/20"
+                className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all border border-white/20"
+                aria-label="Close"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
 
-              <div className="flex-1 overflow-hidden flex items-center justify-center bg-black/40 p-4">
+              <div className="flex-1 overflow-hidden flex items-center justify-center bg-black/50 p-3 sm:p-5">
                 <img
                   src={lightboxImage.url}
                   alt={lightboxImage.alt}
-                  className="max-w-full max-h-[78vh] object-contain rounded-xl"
+                  className="max-w-full max-h-[78vh] w-auto h-auto object-contain rounded-xl select-none shadow-2xl"
                 />
               </div>
 
               {lightboxImage.caption && (
-                <div className="p-4 bg-slate-900 border-t border-slate-800 text-center">
-                  <p className="text-xs sm:text-sm font-medium text-slate-300">
+                <div className="py-3 px-6 bg-slate-900/90 border-t border-slate-800 text-center">
+                  <p className="text-xs sm:text-sm font-semibold text-slate-200">
                     {lightboxImage.caption}
                   </p>
                 </div>

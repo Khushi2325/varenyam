@@ -170,18 +170,18 @@ export const CATEGORIES: CategoryInfo[] = [
     "name": "Explosion Proof / ATEX Products",
     "count": 16,
     "icon": "Zap",
-    "image": "/assets/images/brochure/atex-products-1.png",
+    "image": "/assets/images/brochure/atex-products.png",
     "gallery": {
     "layout": "large-plus-two",
     "main": {
+        "url": "/assets/images/brochure/atex-products.png",
+        "alt": "ATEX Certified Electrical Equipment & Enclosures",
+        "caption": "Certified Flameproof Luminaires, Junction Boxes, Heaters & Plugs"
+    },
+    "secondary": {
         "url": "/assets/images/brochure/atex-products-1.png",
         "alt": "Explosion Proof ATEX Plant Installation",
         "caption": "Industrial Hazardous Area Plant Installation (Zone 1, 2, 21, 22)"
-    },
-    "secondary": {
-        "url": "/assets/images/brochure/atex-products.png",
-        "alt": "ATEX Certified Electrical Equipment & Enclosures",
-        "caption": "Certified Flameproof Luminaires, Junction Boxes & Cable Glands"
     },
     "tertiary": {
         "url": "/assets/images/atex_equipment_1787829496955.png",
@@ -418,18 +418,18 @@ export const CATEGORIES: CategoryInfo[] = [
     "layout": "large-plus-two",
     "main": {
         "url": "/assets/images/crops/electrical-junction-box.png",
-        "alt": "Industrial Electrical Junction Boxes and Panel Infrastructure",
-        "caption": "Certified Industrial Enclosures, Distribution Junction Boxes & Terminations"
+        "alt": "Industrial Electrical Junction Boxes, Panel Enclosures & Distribution Boards",
+        "caption": "Certified GRP & Steel Enclosures, Distribution Junction Boxes & Panel Infrastructure"
     },
     "secondary": {
         "url": "/assets/images/crops/electrical-plugs-switches.png",
-        "alt": "Industrial CEE Plugs, Sockets and Control Switches",
-        "caption": "IP67 Heavy Industrial Plugs, Sockets & Interlocked Receptacles"
+        "alt": "Industrial CEE Plugs, Sockets & Control Switches",
+        "caption": "IP67 Rated CEE Industrial Plugs, Interlocked Receptacles & Isolator Switches"
     },
     "tertiary": {
         "url": "/assets/images/crops/electrical-cable-glands.png",
-        "alt": "Cable Glands, Lugs, Heat Shrink Sleeves and Terminals",
-        "caption": "Cable Management: Armoured Cable Glands, Lugs & Terminal Blocks"
+        "alt": "Cable Glands, Lugs, Heat Shrink Sleeves & Terminal Blocks",
+        "caption": "Cable Management: Armoured Cable Glands, Copper Lugs & Terminal Blocks"
     }
 },
     "megaGroup": "systems",

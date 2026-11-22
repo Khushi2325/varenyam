@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import ProductsSection from "@/sections/ProductsSection";
-import CorporateGiftingSection from "@/sections/CorporateGiftingSection";
 import ContactFormSection from "@/sections/ContactFormSection";
 
 export const metadata: Metadata = {
@@ -32,9 +31,6 @@ export default function ProductsPage() {
 
       {/* Full Catalog with Search & Category Detail View */}
       <ProductsSection showViewAllButton={false} />
-
-      {/* Corporate Gifting Division */}
-      <CorporateGiftingSection />
 
       {/* B2B RFQ Form */}
       <ContactFormSection />
