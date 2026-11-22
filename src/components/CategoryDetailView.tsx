@@ -129,19 +129,19 @@ export default function CategoryDetailView({
         <div className="lg:col-span-7 xl:col-span-8">
           <div 
             onClick={() => setLightboxImage(activeMain)}
-            className="group relative h-[380px] sm:h-[480px] lg:h-[510px] w-full rounded-3xl bg-slate-900 border border-slate-800 shadow-md overflow-hidden cursor-pointer flex items-center justify-center p-3 sm:p-5 hover:border-blue-700/60 transition-all"
+            className="group relative h-[380px] sm:h-[480px] lg:h-[510px] w-full rounded-3xl bg-slate-900 border border-slate-800 shadow-md overflow-hidden cursor-pointer hover:border-blue-700/60 transition-all"
           >
             {/* Ambient Blurred Background Glow */}
             <div 
-              className="absolute inset-0 bg-cover bg-center blur-2xl opacity-20 scale-110 pointer-events-none" 
+              className="absolute inset-0 bg-cover bg-center blur-2xl opacity-15 scale-110 pointer-events-none" 
               style={{ backgroundImage: `url(${activeMain.url})` }} 
             />
 
-            {/* Complete, Uncropped Main Image */}
+            {/* Complete, Uncropped Main Image — fills container, object-contain keeps full image visible */}
             <img
               src={activeMain.url}
               alt={activeMain.alt}
-              className="relative z-10 max-h-full max-w-full object-contain rounded-xl select-none transition-transform duration-300 group-hover:scale-[1.01]"
+              className="absolute inset-0 w-full h-full object-contain z-10 select-none transition-transform duration-300 group-hover:scale-[1.02] p-2 sm:p-3"
               loading="eager"
             />
             
@@ -166,13 +166,13 @@ export default function CategoryDetailView({
           {secondaryImage && (
             <div 
               onClick={() => handleSwap("secondary")}
-              className="group relative h-[180px] sm:h-[230px] lg:h-[242px] w-full rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-xs overflow-hidden cursor-pointer p-2.5 sm:p-3 flex items-center justify-center hover:border-blue-600/60 transition-all"
+              className="group relative h-[180px] sm:h-[230px] lg:h-[242px] w-full rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-xs overflow-hidden cursor-pointer hover:border-blue-600/60 transition-all"
               title="Click to swap with main view"
             >
               <img
                 src={secondaryImage.url}
                 alt={secondaryImage.alt}
-                className="max-h-full max-w-full object-contain rounded-lg"
+                className="absolute inset-0 w-full h-full object-contain p-2 select-none"
                 loading="lazy"
               />
 
@@ -193,13 +193,13 @@ export default function CategoryDetailView({
           {tertiaryImage && (
             <div 
               onClick={() => handleSwap("tertiary")}
-              className="group relative h-[180px] sm:h-[230px] lg:h-[242px] w-full rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-xs overflow-hidden cursor-pointer p-2.5 sm:p-3 flex items-center justify-center hover:border-blue-600/60 transition-all"
+              className="group relative h-[180px] sm:h-[230px] lg:h-[242px] w-full rounded-2xl sm:rounded-3xl bg-slate-900 border border-slate-800 shadow-xs overflow-hidden cursor-pointer hover:border-blue-600/60 transition-all"
               title="Click to swap with main view"
             >
               <img
                 src={tertiaryImage.url}
                 alt={tertiaryImage.alt}
-                className="max-h-full max-w-full object-contain rounded-lg"
+                className="absolute inset-0 w-full h-full object-contain p-2 select-none"
                 loading="lazy"
               />
 

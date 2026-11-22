@@ -413,23 +413,23 @@ export const CATEGORIES: CategoryInfo[] = [
     "name": "Industrial Electrical Accessories",
     "count": 9,
     "icon": "Plug",
-    "image": "/assets/images/crops/electrical-junction-box.png",
+    "image": "/assets/images/brochure/earthing-and-bonding-systems.png",
     "gallery": {
     "layout": "large-plus-two",
     "main": {
-        "url": "/assets/images/crops/electrical-junction-box.png",
-        "alt": "Industrial Electrical Junction Boxes, Panel Enclosures & Distribution Boards",
-        "caption": "Certified GRP & Steel Enclosures, Distribution Junction Boxes & Panel Infrastructure"
+        "url": "/assets/images/brochure/earthing-and-bonding-systems.png",
+        "alt": "Industrial Electrical Wiring Diagrams & System Solutions",
+        "caption": "Complete Electrical Installation Systems: Enclosures, Panel Infrastructure & Wiring"
     },
     "secondary": {
-        "url": "/assets/images/crops/electrical-plugs-switches.png",
-        "alt": "Industrial CEE Plugs, Sockets & Control Switches",
-        "caption": "IP67 Rated CEE Industrial Plugs, Interlocked Receptacles & Isolator Switches"
+        "url": "/assets/images/brochure/atex-products-1.png",
+        "alt": "Industrial Electrical Panel & Power Distribution Installations",
+        "caption": "Heavy Duty Industrial Power Connections, Panel Boards & Distribution Installations"
     },
     "tertiary": {
-        "url": "/assets/images/crops/electrical-cable-glands.png",
-        "alt": "Cable Glands, Lugs, Heat Shrink Sleeves & Terminal Blocks",
-        "caption": "Cable Management: Armoured Cable Glands, Copper Lugs & Terminal Blocks"
+        "url": "/assets/images/brochure/earthing-and-bonding-solutions.png",
+        "alt": "Cable Glands, Armoured Terminations & Panel Wiring Accessories",
+        "caption": "Cable Glands, Armoured Cable Terminations & Panel Wiring Accessories"
     }
 },
     "megaGroup": "systems",
