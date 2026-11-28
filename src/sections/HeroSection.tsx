@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 
 export default function HeroSection() {
   return (
-    <section className="relative w-full bg-[#060B18] text-white min-h-screen lg:min-h-[calc(100vh-80px)] lg:h-[calc(100vh-80px)] lg:max-h-[720px] flex items-center pt-24 sm:pt-28 lg:pt-0 pb-10 sm:pb-12 lg:pb-0 overflow-hidden border-b border-slate-800">
+    <section className="relative w-full bg-[#060B18] text-white pt-24 sm:pt-28 lg:pt-24 pb-10 sm:pb-12 lg:pb-16 overflow-hidden border-b border-slate-800">
 
       {/* 1. Subtle Blueprint Grid */}
       <div
