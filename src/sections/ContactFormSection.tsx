@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { MapPin, Phone, Mail, Globe, ShieldCheck, Send, CheckCircle2, MessageSquare } from "lucide-react";
+import { MapPin, Phone, Mail, Globe, ShieldCheck, Send, CheckCircle2, MessageSquare, AlertCircle } from "lucide-react";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 const DOMAIN_LABELS: Record<string, string> = {
   "industrial-safety": "Industrial Safety & PPE",
@@ -23,6 +24,30 @@ const TIMELINE_LABELS: Record<string, string> = {
   "annual": "Annual Rate Contract (ARC / AMC)"
 };
 
+const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+
+function validateEmail(email: string): boolean {
+  return EMAIL_REGEX.test(email);
+}
+
+function parseAndValidatePhone(input: string): { isValid: boolean; e164: string; national: string } {
+  if (!input.trim()) return { isValid: false, e164: "", national: "" };
+  const phoneNumber = parsePhoneNumberFromString(input, "IN");
+  if (!phoneNumber || !phoneNumber.isValid()) {
+    return { isValid: false, e164: "", national: "" };
+  }
+  return {
+    isValid: true,
+    e164: phoneNumber.format("E.164"),
+    national: phoneNumber.format("NATIONAL")
+  };
+}
+
+function normalizePhoneForWhatsApp(input: string): string {
+  const { e164 } = parseAndValidatePhone(input);
+  return e164.replace(/\D/g, "");
+}
+
 export default function ContactFormSection() {
   const [formData, setFormData] = useState({
     name: "",
@@ -31,11 +56,39 @@ export default function ContactFormSection() {
     phone: "",
     domain: "industrial-safety",
     timeline: "immediate",
-    message: ""
+    message: "",
+    website: ""
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [isError, setIsError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+
+  const validateField = (name: string, value: string): string => {
+    if (name === "email" && value) {
+      return validateEmail(value) ? "" : "Enter a valid work email address";
+    }
+    if (name === "phone" && value) {
+      const { isValid } = parseAndValidatePhone(value);
+      return isValid ? "" : "Enter a valid phone number with country code (e.g., +91 94085 56985)";
+    }
+    return "";
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (name === "email") setEmailError(validateField("email", value));
+    if (name === "phone") setPhoneError(validateField("phone", value));
+  };
+
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+    if (name === "email") setEmailError(validateField("email", value));
+    if (name === "phone") setPhoneError(validateField("phone", value));
+  };
 
   const handleWhatsAppSubmit = () => {
     const lines = [
@@ -44,7 +97,8 @@ export default function ContactFormSection() {
     ];
     if (formData.name.trim()) lines.push(`👤 *Contact Name:* ${formData.name.trim()}`);
     if (formData.company.trim()) lines.push(`🏢 *Company / Facility:* ${formData.company.trim()}`);
-    if (formData.phone.trim()) lines.push(`📞 *Mobile / WhatsApp:* ${formData.phone.trim()}`);
+    const whatsappPhone = normalizePhoneForWhatsApp(formData.phone);
+    if (whatsappPhone) lines.push(`📞 *Mobile / WhatsApp:* ${whatsappPhone}`);
     if (formData.email.trim()) lines.push(`✉️ *Work Email:* ${formData.email.trim()}`);
     if (formData.domain) lines.push(`🏭 *Inquiry Domain:* ${DOMAIN_LABELS[formData.domain] || formData.domain}`);
     if (formData.timeline) lines.push(`⏱ *Target Timeline:* ${TIMELINE_LABELS[formData.timeline] || formData.timeline}`);
@@ -61,28 +115,66 @@ export default function ContactFormSection() {
     setIsSubmitting(true);
     setIsError(false);
     setIsSuccess(false);
+    setErrorMessage("");
+
+    const emailErr = validateField("email", formData.email);
+    const phoneErr = validateField("phone", formData.phone);
+    setEmailError(emailErr);
+    setPhoneError(phoneErr);
+
+    if (emailErr || phoneErr) {
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (formData.website) {
+      setIsSubmitting(false);
+      return;
+    }
 
     const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
 
     if (!accessKey || accessKey === "YOUR_ACCESS_KEY_HERE") {
+      setErrorMessage("Email service is not configured. Please use WhatsApp to send your inquiry.");
       setIsError(true);
       setIsSubmitting(false);
       return;
     }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
       const payload = {
         access_key: accessKey,
         subject: `New B2B RFQ: ${formData.company || formData.name} - ${DOMAIN_LABELS[formData.domain] || formData.domain}`,
         from_name: formData.name || "Varenyam Website RFQ",
-        ...formData
+        name: formData.name,
+        company: formData.company,
+        email: formData.email,
+        phone: formData.phone,
+        domain: formData.domain,
+        timeline: formData.timeline,
+        message: formData.message
       };
 
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        let errMsg = `Server error (${response.status})`;
+        try {
+          const errData = await response.json();
+          if (errData.message) errMsg = errData.message;
+        } catch {}
+        throw new Error(errMsg);
+      }
 
       const data = await response.json();
 
@@ -95,12 +187,31 @@ export default function ContactFormSection() {
           phone: "",
           domain: "industrial-safety",
           timeline: "immediate",
-          message: ""
+          message: "",
+          website: ""
         });
+        setEmailError("");
+        setPhoneError("");
       } else {
+        const msg = data.message || "Submission failed. Please try again.";
+        setErrorMessage(msg);
         setIsError(true);
       }
-    } catch {
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (err instanceof Error) {
+        if (err.name === "AbortError") {
+          setErrorMessage("Request timed out. Please check your connection and try again.");
+        } else if (err.message.includes("NetworkError") || err.message.includes("Failed to fetch")) {
+          setErrorMessage("Network error. Please check your internet connection and try again.");
+        } else if (err.message.includes("401") || err.message.includes("403")) {
+          setErrorMessage("Service configuration error. Please use WhatsApp to send your inquiry.");
+        } else {
+          setErrorMessage(err.message || "Unable to submit. Please try again or use WhatsApp.");
+        }
+      } else {
+        setErrorMessage("An unexpected error occurred. Please try again or use WhatsApp.");
+      }
       setIsError(true);
     } finally {
       setIsSubmitting(false);
@@ -230,7 +341,7 @@ export default function ContactFormSection() {
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Contact Name *</label>
@@ -239,7 +350,8 @@ export default function ContactFormSection() {
                       name="name"
                       required
                       value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
                       placeholder="e.g. Rajesh Patel"
                       className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
                     />
@@ -251,7 +363,8 @@ export default function ContactFormSection() {
                       name="company"
                       required
                       value={formData.company}
-                      onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
                       placeholder="e.g. Reliance / L&T / Adani"
                       className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
                     />
@@ -261,27 +374,49 @@ export default function ContactFormSection() {
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Work Email *</label>
-                    <input
-                      type="email"
-                      name="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="procurement@company.com"
-                      className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
-                    />
+                    <div className="relative">
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        value={formData.email}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        placeholder="procurement@company.com"
+                        className={`w-full px-3.5 py-2.5 text-xs bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 ${emailError ? "border-red-400" : "border-slate-200"}`}
+                        aria-invalid={emailError ? "true" : "false"}
+                        aria-describedby={emailError ? "email-error" : undefined}
+                      />
+                      {emailError && (
+                        <p id="email-error" className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600" role="alert">
+                          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                          <span>{emailError}</span>
+                        </p>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Mobile / Phone Number *</label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      required
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="+91 94085 XXXXX"
-                      className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900"
-                    />
+                    <div className="relative">
+                      <input
+                        type="tel"
+                        name="phone"
+                        required
+                        value={formData.phone}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        placeholder="+91 94085 XXXXX"
+                        className={`w-full px-3.5 py-2.5 text-xs bg-white border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 ${phoneError ? "border-red-400" : "border-slate-200"}`}
+                        aria-invalid={phoneError ? "true" : "false"}
+                        aria-describedby={phoneError ? "phone-error" : undefined}
+                      />
+                      {phoneError && (
+                        <p id="phone-error" className="mt-1.5 flex items-center gap-1.5 text-xs text-red-600" role="alert">
+                          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                          <span>{phoneError}</span>
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -291,7 +426,8 @@ export default function ContactFormSection() {
                     <select
                       name="domain"
                       value={formData.domain}
-                      onChange={(e) => setFormData({ ...formData, domain: e.target.value })}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
                       className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 font-medium text-slate-800"
                     >
                       <option value="industrial-safety">Industrial Safety & PPE</option>
@@ -311,7 +447,8 @@ export default function ContactFormSection() {
                     <select
                       name="timeline"
                       value={formData.timeline}
-                      onChange={(e) => setFormData({ ...formData, timeline: e.target.value })}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
                       className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 font-medium text-slate-800"
                     >
                       <option value="immediate">Immediate (1-2 Weeks)</option>
@@ -329,21 +466,35 @@ export default function ContactFormSection() {
                     required
                     rows={4}
                     value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
                     placeholder="List specific items, estimated quantities, standard compliance required (IS/EN/ANSI), or project delivery location..."
                     className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-900 resize-none"
                   />
                 </div>
 
+                {/* Honeypot field - hidden from users, filled by bots */}
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.website}
+                  onChange={handleChange}
+                  style={{ display: "none", position: "absolute", left: "-9999px" }}
+                  aria-hidden="true"
+                />
+
                 {isError && (
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-                    <p className="font-semibold mb-1">
-                      Email service key pending configuration. Don&apos;t worry—you can send your inquiry directly via WhatsApp with one click!
-                    </p>
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs" role="alert">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <p className="font-semibold mb-1">{errorMessage || "Email service key pending configuration. Don&apos;t worry—you can send your inquiry directly via WhatsApp with one click!"}</p>
+                    </div>
                     <button
                       type="button"
                       onClick={handleWhatsAppSubmit}
-                      className="inline-flex items-center gap-1.5 font-bold text-emerald-700 hover:text-emerald-800 underline"
+                      className="inline-flex items-center gap-1.5 font-bold text-emerald-700 hover:text-emerald-800 underline mt-2"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Click here to send via WhatsApp now →</span>
